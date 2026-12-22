@@ -23,6 +23,18 @@ h2{font-size:1.3rem;text-transform:uppercase;letter-spacing:.045em;margin:0 0 22
 .item.done{border-left-color:var(--pink);background:rgba(33,12,40,.88);border-top-color:#8542a1;border-right-color:#8542a1;border-bottom-color:#8542a1}
 .item .name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}
 .item.done .name{text-decoration:line-through;color:#bfc5d2}
+/* Niveaux de difficulté des défis communautaires */
+.objective-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.difficulty{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:.68rem;line-height:1.45;font-weight:900;letter-spacing:.045em;text-decoration:none;white-space:nowrap}
+.difficulty.easy{background:#78c9f5;color:#172334;border:1px solid #a9e2ff}
+.difficulty.medium{background:#30163e;color:#fff;border:1px solid #c51bff}
+.difficulty.hard{background:#35483a;color:#fff;border:1px solid #80b88b}
+.trophy{font-weight:800;text-decoration:none}
+.trophy.bronze{color:#cd8b52}
+.trophy.silver{color:#d8e0eb}
+.trophy.gold{color:#ffd34f}
+.item.done .difficulty,.item.done .trophy{text-decoration:none}
+
 .pill{font-size:.76rem;font-weight:900;white-space:nowrap;color:var(--blue);border:1px solid var(--blue);border-radius:99px;padding:3px 10px}
 .done .pill{color:#f48ae8;border-color:var(--pink)}
 .progress{height:12px;background:#1c2a45;border:1px solid #536c91;border-radius:20px;overflow:hidden;margin-top:28px}
@@ -53,7 +65,7 @@ section.panel.brief{padding:12px 16px;margin:12px 0}.brief h2{margin:0 0 4px;fon
 let players=[],main=[],challenges=[];
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),color=p=>p==='Okyna'?'#c51bff':p==='Kiinta'?'#07b4ff':'#b8c4d7',norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const bar=(n,t)=>`<div class="progress" role="progressbar" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="${t}"><div style="width:${Math.min(100,n/t*100)}%"></div></div>`;
-function item(x){return `<div class="item ${x.completed?'done':''}" style="--accent:${color(x.player)}"><span>${x.completed?'✓':'◯'}</span><div class="name"><div class="objective">${esc(x.title)}</div>${x.player?`<div class="who">${esc(x.player)}</div>`:''}${x.target?`<div class="note">${x.count}/${x.target}</div>${bar(x.count,x.target)}`:''}${x.trophies?x.trophies.map((v,i)=>`<div class="note">${v?'✓':'○'} Trophée ${['de bronze','d’argent','d’or'][i]}</div>`).join(''):''}${x.cigarettes?x.cigarettes.map((v,i)=>`<div class="note" style="color:${color(['Kiinta','Okyna'][i])}">${v?'✓':'○'} ${['Kiinta','Okyna'][i]}</div>`).join(''):''}${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div><span class="pill">${x.completed?'RÉALISÉ':'À RÉALISER'}</span></div>`}
+function item(x){const level=x.wheel<=3?'easy':x.wheel===4?'medium':x.wheel===5?'hard':'';const levelLabel={easy:'FACILE',medium:'MOYEN',hard:'DIFFICILE'}[level];return `<div class="item ${x.completed?'done':''}" style="--accent:${color(x.player)}"><span>${x.completed?'✓':'◯'}</span><div class="name"><div class="objective-line"><div class="objective">${esc(x.title)}</div>${level?`<span class="difficulty ${level}">${levelLabel}</span>`:''}</div>${x.player?`<div class="who">${esc(x.player)}</div>`:''}${x.target?`<div class="note">${x.count}/${x.target}</div>${bar(x.count,x.target)}`:''}${x.trophies?x.trophies.map((v,i)=>`<div class="note trophy ${['bronze','silver','gold'][i]}">${v?'✓':'○'} Trophée ${['de bronze','d’argent','d’or'][i]}</div>`).join(''):''}${x.cigarettes?x.cigarettes.map((v,i)=>`<div class="note" style="color:${color(['Kiinta','Okyna'][i])}">${v?'✓':'○'} ${['Kiinta','Okyna'][i]}</div>`).join(''):''}${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div><span class="pill">${x.completed?'RÉALISÉ':'À RÉALISER'}</span></div>`}
 function mainItem(x){if(x.order!==1)return item(x);const p=x.players||{};return `<div class="item ${x.completed?'done':''}" style="--accent:#c51bff"><span>${x.completed?'✓':'◯'}</span><div class="name"><div class="objective">${esc(x.title)}</div>${['Kiinta','Okyna'].map((name,i)=>`<div class="note" style="color:${color(name)};margin-top:8px">${p[name]?.completed?'✓':'○'} <strong>${name}</strong>${p[name]?.skill?` — ${esc(p[name].skill)}`:''}</div>`).join('')}</div><span class="pill">${x.completed?'RÉALISÉ':'À RÉALISER'}</span></div>`}
 function renderAll(){ $('players').innerHTML=players.map(p=>`<div class="player" style="--accent:${color(p.name)}"><h3>${p.name}</h3><div>☠ ${p.deaths} morts</div><div>${p.days} jours IG consécutifs</div>${bar(p.achieved?15:Math.min(p.days,15),15)}<div class="note">${p.achieved?'✓ Survie acquise définitivement':'Objectif : 15 jours'}</div></div>`).join('');$('mainList').innerHTML=main.map(mainItem).join('');$('mainCount').textContent=main.filter(x=>x.completed).length+'/5';$('unlockedCount').textContent=challenges.length+'/90';$('doneCount').textContent=challenges.filter(x=>x.completed).length+'/'+challenges.length;$('remaining').textContent=90-challenges.length;render();}
 let selectedFilter='all';function render(){const f=selectedFilter,s=norm($('search').value);const list=challenges.filter(x=>(f==='all'||(f==='common'?!x.player:x.player===f))&&norm(x.title).includes(s));$('filteredCount').textContent=list.filter(x=>!x.completed).length+' objectif(s)';for(const [id,done] of [['active',false],['done',true]])$(id).innerHTML=list.filter(x=>!!x.completed===done).map(item).join('')||'<p class="empty">Aucun défi correspondant.</p>'} document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{selectedFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});$('search').oninput=render;
@@ -66,7 +78,7 @@ function refresh(){
  if(ready.size<4)return;
  players=['Kiinta','Okyna'].map(name=>({name,deaths:data.deaths[name]??0,days:data.progression.survival?.[name]?.days??0,achieved:!!data.progression.survival?.[name]?.achieved}));
  main=data.main.sort((a,b)=>a.order-b.order);
- challenges=data.objectives.sort((a,b)=>a.order-b.order).map(x=>({title:x.title,player:x.player,completed:!!x.completed,count:x.count??0,target:x.max??0,note:x.note,trophies:x.order===88?x.trophies:undefined,cigarettes:x.order===34?x.cigarettes:undefined}));
+ challenges=data.objectives.sort((a,b)=>a.order-b.order).map(x=>({title:x.title,wheel:x.wheel,player:x.player,completed:!!x.completed,count:x.count??0,target:x.max??0,note:x.note,trophies:x.order===88?x.trophies:undefined,cigarettes:x.order===34?x.cigarettes:undefined}));
  renderAll();$('connection').textContent='Environnement  — données synchronisées';
  const c=data.progression.communityCredit; const panel=$('community');panel.hidden=true;
  if(challenges.length===90){panel.hidden=false;panel.textContent='Merci à toute la communauté : les 90 défis sont débloqués !';}
